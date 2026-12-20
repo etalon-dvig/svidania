@@ -16,8 +16,31 @@ def env_bool(name: str, default: bool = False) -> bool:
 
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-secret-key')
-DEBUG = env_bool('DJANGO_DEBUG', True)
+DEBUG = env_bool('DJANGO_DEBUG', False)
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',') if h.strip()]
+
+# В продакшене не даём стартовать со слабым/плейсхолдерным ключом.
+if not DEBUG and (len(SECRET_KEY) < 50 or SECRET_KEY in ('dev-secret-key', 'change-me')):
+    raise RuntimeError(
+        'DJANGO_SECRET_KEY не задан или слишком слабый для продакшена '
+        '(сгенерируйте ключ длиной 50+ символов)'
+    )
+
+# В продакшене запрещаем wildcard-хост (Host header injection).
+if not DEBUG and '*' in ALLOWED_HOSTS:
+    raise RuntimeError(
+        'DJANGO_ALLOWED_HOSTS не должен быть "*" в продакшене — укажите домен'
+    )
+
+# --- Hardening продакшена (HTTPS/куки/HSTS). В dev не включаем. ---
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
 
 INSTALLED_APPS = [
     'django.contrib.admin',

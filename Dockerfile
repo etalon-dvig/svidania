@@ -10,7 +10,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN python manage.py collectstatic --noinput
+# На этапе сборки .env нет — запускаем collectstatic в dev-режиме,
+# чтобы не срабатывали прод-проверки (SECRET_KEY / ALLOWED_HOSTS).
+RUN DJANGO_DEBUG=true python manage.py collectstatic --noinput
 
 EXPOSE 8000
 

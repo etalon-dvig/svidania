@@ -58,6 +58,7 @@ python manage.py seed
 > Быстрый запуск **без PostgreSQL** (SQLite в файле):
 > ```powershell
 > $env:USE_SQLITE='true'
+> $env:DJANGO_DEBUG='true'
 > python manage.py migrate
 > python manage.py seed
 > python manage.py runserver

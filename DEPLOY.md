@@ -1,7 +1,9 @@
-# Деплой сервиса «Свидания вслепую» (MVP)
+# Деплой сервиса «Свидания вслепую» (продакшен)
 
 Пошаговая инструкция: как развернуть и обновлять сервис на VPS через git.
-Стек — монолит **Django 5 + PostgreSQL**, всё работает в **Docker Compose** (Caddy → gunicorn → PostgreSQL).
+Стек — монолит **Django 5.2 + PostgreSQL**, всё работает в **Docker Compose** (Caddy → gunicorn → PostgreSQL + отдельный сервис Telegram-бота).
+
+Ветки: **`main`** — разработка, **`production`** — то, что крутится на сервере. Деплой всегда идёт с ветки `production`.
 
 ---
 
@@ -9,24 +11,25 @@
 
 - **Точная фиксация версии на сервере** — `git log` / `git rev-parse HEAD`.
 - **Откат одной командой** — `git checkout <тег/коммит>`.
-- **Атомарность** — обновление одной пачкой, а не «догрузил половину файлов».
+- **Атомарность** — обновление одной пачкой.
 - **История и аудит** — видно, что и зачем менялось.
 - **Бэкап** — код не существует только на одной машине.
 
-Деплой руками (scp/rsync/FTP) допустим только на совсем мелких проектах; здесь он не нужен.
-
-> **Репозиторий заводим сразу**, до первого деплоя. Журнал изменений: веди осмысленные сообщения коммитов с первого дня; `CHANGELOG.md` заводи, когда появятся релизы/теги (формат [Keep a Changelog](https://keepachangelog.com/)).
+> Репозиторий приватный: на сервере используется **deploy key** (SSH-ключ только на чтение).
 
 ---
 
 ## 2. Схема деплоя
 
 ```
-Локально:  git commit → git push
-                 ↓
-VPS:        git pull → docker compose build → up -d
-                 ↓
-          Caddy (HTTPS) → gunicorn:8000 → PostgreSQL
+Локально (ветка production):
+        git commit → git push origin production
+                        ↓
+VPS (ветка production):
+        git pull origin production → docker compose build → up -d
+                        ↓
+   Caddy (HTTPS) → web:8000 (gunicorn, 2 воркера) → PostgreSQL
+   bot (python manage.py telegram_bot) → PostgreSQL + Telegram API
 ```
 
 На хосте живёт только **код из git + файл `.env`** (секреты). Всё остальное — внутри контейнеров.
@@ -35,7 +38,7 @@ VPS:        git pull → docker compose build → up -d
 
 ## 3. Подготовка сервера (один раз)
 
-ОС: **Ubuntu 22.04 LTS** (или 24.04). На хост ставим только Docker, Compose и Git (см. `SERVER_SETUP.md`):
+ОС: **Ubuntu 22.04 LTS** (или 24.04). На хост ставим только Docker, Compose и Git (подробно — `SERVER_SETUP.md`):
 
 ```bash
 curl -fsSL https://get.docker.com | sudo sh
@@ -43,7 +46,7 @@ sudo apt-get update && sudo apt-get install -y git
 sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable
 ```
 
-Python, PostgreSQL, Caddy, Node.js на хост **не ставятся** — они внутри контейнеров.
+Python, PostgreSQL, Caddy, Node.js и Telegram-бот на хост **не ставятся** — они внутри контейнеров.
 
 ---
 
@@ -53,24 +56,26 @@ Python, PostgreSQL, Caddy, Node.js на хост **не ставятся** — �
 # 1) заходим на VPS по SSH
 ssh user@<IP>
 
-# 2) клонируем репозиторий
+# 2) клонируем репозиторий и переходим на ветку production
 sudo mkdir -p /opt/blind && sudo chown $USER /opt/blind
-git clone git@github.com:<ты>/<репо>.git /opt/blind
+git clone git@github.com:etalon-dvig/svidania.git /opt/blind
 cd /opt/blind
+git checkout production
 ```
 
-> Приватный репозиторий — заведи на сервере **deploy key** (SSH-ключ только на чтение) и добавь его в настройки репо.
+> Для приватного репозитория заведи на сервере **deploy key** (SSH-ключ только на чтение) и добавь его в настройки репо (Settings → Deploy keys).
 
-**Секреты** кладутся на сервер один раз, в git не попадают (уже исключены в `.gitignore` и `.dockerignore`):
+**Секреты** кладутся на сервер один раз, в git не попадают (исключены в `.gitignore` и `.dockerignore`):
 
 ```bash
 cp .env.example .env
-nano .env   # DJANGO_SECRET_KEY, POSTGRES_PASSWORD, DOMAIN,
-            # SMTP_HOST/SMTP_USER/SMTP_API_KEY, CAPTCHA_SERVER_KEY,
-            # TELEGRAM_BOT_TOKEN, TELEGRAM_ORGANIZER_CHAT_ID
+nano .env   # полный список и пояснения — в ENV.md
 ```
 
-`DOMAIN` обязателен — он используется в `DJANGO_ALLOWED_HOSTS` и в Caddy для HTTPS.
+Обязательные для прода: `DJANGO_SECRET_KEY` (50+ символов), `DOMAIN`, `POSTGRES_PASSWORD`,
+`SMTP_HOST/SMTP_USER/SMTP_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ORGANIZER_CHAT_ID`.
+`DJANGO_DEBUG` на проде — `false` (задано принудительно в compose), `PUBLIC_BASE_URL=https://<DOMAIN>`.
+
 Перед первым запуском направь **A-запись домена на IP сервера** (иначе Caddy не выпустит сертификат).
 
 ---
@@ -82,18 +87,19 @@ cd /opt/blind
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Что происходит (уже прописано в `Dockerfile` и `docker-compose.prod.yml`):
+Поднимаются **четыре сервиса** (`docker-compose.prod.yml`):
 
-- Собирается образ: зависимости → копирование кода → `collectstatic`.
-- Контейнер `web` при старте автоматически выполняет `migrate`, затем gunicorn (2 воркера) на `:8000`.
-- `postgres` поднимается первым (healthcheck), данные в томе `pgdata`.
-- `caddy` сам получает HTTPS-сертификат для `$DOMAIN` и проксирует на `web:8000`.
+- `caddy` — HTTPS для `$DOMAIN`, проксирует на `web:8000`.
+- `web` — при старте `migrate` + gunicorn (2 воркера) на `:8000`.
+- `bot` — `python manage.py telegram_bot` (long polling) отдельным контейнером.
+- `postgres` — БД (healthcheck, данные в томе `pgdata`, наружу не публикуется).
 
 Проверка:
 
 ```bash
+docker compose -f docker-compose.prod.yml ps          # должно быть 4 сервиса, все up/healthy
 docker compose -f docker-compose.prod.yml logs -f web
-docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs -f bot
 ```
 
 ---
@@ -102,11 +108,12 @@ docker compose -f docker-compose.prod.yml ps
 
 ```bash
 docker compose -f docker-compose.prod.yml exec -T web python manage.py seed
-docker compose -f docker-compose.prod.yml exec -T web python manage.py changepassword admin
+docker compose -f docker-compose.prod.yml exec -T web python manage.py createsuperuser
 ```
 
-`seed` создаёт города, тестовое заведение, оферты и учётку `admin/admin`.
-**Обязательно смени `admin/admin`** — на проде это критично.
+`seed` создаёт: города (Пермь, Москва), 3 заведения с аккаунтами, 20 участников, оферты и
+историю встреч. **В проде суперпользователь `admin/admin` НЕ создаётся** — его заводят вручную
+через `createsuperuser` (пароль задаётся сам).
 
 ---
 
@@ -119,17 +126,20 @@ docker compose -f docker-compose.prod.yml exec -T web python manage.py changepas
 * * * * * cd /opt/blind && docker compose -f docker-compose.prod.yml exec -T web python manage.py process_notifications
 ```
 
+Telegram-бот в cron **не нужен** — он работает постоянно в контейнере `bot`.
+
 ---
 
 ## 8. Обычный деплой обновлений
 
 ```bash
-# локально
-git add . && git commit -m "что изменилось" && git push
+# локально (правки продакшена — на ветке production)
+git checkout production
+git add . && git commit -m "что изменилось" && git push origin production
 
 # на сервере
 cd /opt/blind
-git pull
+git pull origin production
 docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml logs -f web   # убедиться, что поднялся
 ```
@@ -140,12 +150,12 @@ docker compose -f docker-compose.prod.yml logs -f web   # убедиться, ч
 #!/usr/bin/env bash
 set -e
 cd /opt/blind
-git pull
+git checkout production
+git pull origin production
 docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml exec -T web python manage.py migrate --noinput
 ```
 
-`migrate` и так идёт в `CMD`, но явный вызов не помешает — идемпотентен.
+`migrate` и так выполняется при старте `web` (в `Dockerfile`), явный вызов не нужен.
 
 ---
 
@@ -166,9 +176,11 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 - `.env` живёт только на сервере, не коммитится (`.gitignore` + `.dockerignore`).
 - Сделай **бэкап `.env` отдельно** — это единственное, что не восстановится из репо.
-- `POSTGRES_PASSWORD` сохраняется в томе `pgdata` при первом запуске. Если поменять его в `.env` позже — Postgres не подхватит (нужно пересоздавать том).
-- `DJANGO_DEBUG` на проде — `false` (в `docker-compose.prod.yml` задано принудительно).
-- Порт **5432 наружу не открывать** (в prod-файле postgres наружу не публикуется).
+- `POSTGRES_PASSWORD` сохраняется в томе `pgdata` при первом запуске; менять его позже нельзя без пересоздания тома.
+- В проде приложение **не стартует** со слабым `DJANGO_SECRET_KEY` (<50 симв.) и с `DJANGO_ALLOWED_HOSTS='*'` — защита в `settings.py`.
+- Hardening (`Secure`-куки, HSTS, `SECURE_SSL_REDIRECT`, `SECURE_PROXY_SSL_HEADER`) включается автоматически при `DEBUG=false`.
+- Порт **5432 наружу не открывать**.
+- Полный список переменных — в `ENV.md`.
 
 ---
 
@@ -177,9 +189,10 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [ ] `DJANGO_SECRET_KEY` — случайная строка 50+ символов.
 - [ ] `DOMAIN` задан, A-запись направлена на IP сервера.
 - [ ] SMTP и Telegram переменные заполнены.
-- [ ] `admin/admin` сменён после `seed`.
-- [ ] В `.dockerignore` добавлены `node_modules` и `.tmp` (не нужны для Django-образа).
-- [ ] `docker compose -f docker-compose.prod.yml ps` — все три сервиса `up` и `healthy`.
+- [ ] `DJANGO_DEBUG=false`, `DJANGO_ALLOWED_HOSTS=<домен>` (в compose задано).
+- [ ] После `seed` создан суперпользователь через `createsuperuser`.
+- [ ] `docker compose -f docker-compose.prod.yml ps` — все **четыре** сервиса `up` и `healthy`.
+- [ ] Бот отвечает: `/help` в Telegram от имени организатора.
 
 ---
 
@@ -207,7 +220,63 @@ git init --bare
 # на компьютере
 git remote add origin ssh://user@<IP>/opt/blind.git
 git push -u origin main
+git push -u origin production
 ```
 
 Дальше на сервере клонируем рабочую копию и обновляем её `git pull` (или настраиваем post-receive hook для автодеплоя).
 Здесь роль «авторизации» выполняет обычный SSH-доступ к серверу.
+
+---
+
+## 13. Бэкапы
+
+**База данных (PostgreSQL):**
+
+```bash
+# разовый дамп
+docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U blind blind > /opt/backups/blind_$(date +%F).sql
+
+# ежедневный бэкап по cron (00:30), храним 7 последних
+30 0 * * * cd /opt/blind && docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U blind blind > /opt/backups/blind_$(date +\%F).sql && find /opt/backups -name 'blind_*.sql' -mtime +7 -delete
+```
+
+**Секреты (`.env`):** скопируй `.env` в надёжное место (парольный менеджер или зашифрованный архив) — это единственное, что нельзя восстановить из репозитория.
+
+**Восстановление БД:**
+
+```bash
+cat /opt/backups/blind_2026-01-01.sql | docker compose -f docker-compose.prod.yml exec -T postgres psql -U blind blind
+```
+
+---
+
+## 14. Логи и мониторинг
+
+- Приложение пишет в stdout/stderr → доступно через `docker compose logs`:
+  ```bash
+  docker compose -f docker-compose.prod.yml logs -f web
+  docker compose -f docker-compose.prod.yml logs -f bot
+  ```
+- Файловые логи `logs/app.log` и `logs/audit.log` живут **внутри контейнера** и теряются при пересоздании (не вынесены в том). Для постоянного хранения — логируй через stdout (docker logging driver) или смонтируй том `./logs:/app/logs`.
+- Бизнес-журнал `AuditLog` хранится в БД и доступен в админке организатора — это основной аудит действий.
+
+---
+
+## 15. Решение частых проблем
+
+| Симптом | Причина / решение |
+|---|---|
+| `up` падает на `collectstatic` | в Dockerfile `collectstatic` идёт с `DJANGO_DEBUG=true`; локально проверь `DJANGO_DEBUG=true python manage.py collectstatic` |
+| Сайт работает, но нет стилей/картинок | не выполнен `collectstatic` — пересобери: `up -d --build` |
+| Caddy не выпускает сертификат | проверь A-запись домена на IP и открытый порт 443 |
+| Бот не отвечает на команды | `docker compose logs bot`; проверь `TELEGRAM_BOT_TOKEN` и `TELEGRAM_ORGANIZER_CHAT_ID` |
+| «DJANGO_SECRET_KEY не задан…» при старте | задай ключ 50+ символов в `.env` (см. `ENV.md`) |
+| «DJANGO_ALLOWED_HOSTS не должен быть "*"» | задай `DOMAIN` / `DJANGO_ALLOWED_HOSTS` |
+
+---
+
+## 16. Производительность (когда трафик вырастет)
+
+- **Статика**: сейчас отдаётся самим Django (`static()` в `config/urls.py`). При росте трафика подключи **WhiteNoise** или отдавай `staticfiles/` через Caddy/nginx.
+- **Gunicorn**: `--workers 2` — увеличь до `2×CPU+1` и/или добавь `--threads`.
+- Добавь мониторинг (uptime-проверка, Sentry для ошибок) и алерты.

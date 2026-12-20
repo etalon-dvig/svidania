@@ -74,9 +74,15 @@ class Command(BaseCommand):
 
     def _seed_superuser(self):
         User = get_user_model()
-        if not User.objects.filter(is_superuser=True).exists():
+        if User.objects.filter(is_superuser=True).exists():
+            return
+        if settings.DEBUG:
             User.objects.create_superuser('admin', 'admin@example.com', 'admin')
             self.stdout.write(self.style.WARNING('Создан суперпользователь admin / admin — смените пароль!'))
+        else:
+            self.stdout.write(self.style.WARNING(
+                'Продакшен: суперпользователь не создан. Выполните manage.py createsuperuser вручную.'
+            ))
 
     # --- Заведения с аккаунтами ---
 
