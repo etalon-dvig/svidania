@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load tz_filters %}
+{% block title %}Свидания · Эталон Движ{% endblock %}
+{% block content %}
+<section class="date-card meeting-panel" aria-labelledby="booking-title">
+  <div class="match-card" id="match-controls">
+    <div class="match-card-image">
+      <img src="/static/assets/booking-bar.webp" alt="" width="249" height="127">
+    </div>
+    <div class="match-card-body">
+      <h2 id="booking-title" tabindex="-1">Твоё свидание</h2>
+      {% if not current_account %}
+        <p>Заполни короткую анкету, чтобы приложение предложило пару.</p>
+        <a class="play" href="{% url 'account' %}">Заполнить анкету</a>
+      {% elif not profile %}
+        <p>Заполни короткую анкету, чтобы приложение предложило пару.</p>
+        <a class="play" href="{% url 'account' %}">Заполнить анкету</a>
+      {% elif active_booking %}
+        <p>Статус: <strong>{{ active_booking.get_status_display }}</strong></p>
+        <a class="play" href="{% url 'booking_detail' active_booking.id %}">К встрече</a>
+      {% elif searching %}
+        <p>Идёт поиск пары…</p>
+        <form method="post" action="{% url 'matching_stop' %}">
+          {% csrf_token %}
+          <button class="play" type="submit">Остановить поиск</button>
+        </form>
+      {% else %}
+        <p>Баланс: <strong>{{ balance.parts }}</strong> участий · {{ balance.amount_rub }} ₽</p>
+        <form method="post" action="{% url 'matching_start' %}">
+          {% csrf_token %}
+          <button class="play" type="submit">Предложить мне пару</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <details>
+    <summary>Как проходит встреча</summary>
+    <p>К назначенному времени подойди к стойке бара или к администратору и скажи «Я на свидание вслепую». Тебя проводят к столику. На встрече каждому участнику включён один безалкогольный приветственный коктейль.</p>
+    <p>Отказаться в одностороннем порядке можно не позднее чем за 6 часов до начала. Позже — только по обоюдному согласию (до 30 минут до начала). Перенести — не позднее чем за час, если второй участник согласен.</p>
+    <p>Если оба пришли, встреча завершается автоматически через час от начала. Если собеседник не пришёл, через 10 минут после начала отметь неявку — заведение подтвердит её и завершит встречу. За неявку полагается блок на неделю и списание одной встречи.</p>
+  </details>
+  <details>
+    <summary>Если вы почувствовали угрозу</summary>
+    <p>Если тебе угрожает непосредственная опасность, обратись к сотрудникам заведения или открой набор номера экстренных служб.</p>
+    <a class="secondary danger" href="tel:112">Позвонить 112</a>
+  </details>
+</section>
+
+{% if current_account %}
+<section class="date-card history-panel" aria-labelledby="history-title">
+  <h2 id="history-title">История встреч</h2>
+  {% if history %}
+    <ul class="history-list">
+      {% for item in history %}
+        <li class="history-item">
+          <div class="history-line">
+            <strong>{{ item.booking.slot_start|localtz:item.booking.venue.timezone|date:'d.m.Y H:i' }}</strong>
+            <span>{{ item.booking.get_status_display }}</span>
+            {% if item.outcome %}
+              <span class="history-outcome">{% if item.outcome.outcome == 'NOT_HELD' %}Не состоялась{% else %}Состоялась{% endif %}</span>
+            {% endif %}
+          </div>
+          <div class="history-meta">Пара: {{ item.other_name }}</div>
+          <a href="{% url 'booking_detail' item.booking.id %}">Подробнее</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">Пока нет завершённых встреч.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

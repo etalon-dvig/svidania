@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Свидания вслепую · Эталон Движ{% endblock %}
+{% block content %}
+<section class="home-feature" aria-labelledby="date-title">
+  <figure class="match-cover">
+    <img src="/static/assets/blind-dates-approved-poster.webp" width="596" height="912"
+         alt="Постер «Свидания вслепую»: пара зайцев на флаге «Эталон Движ» и два бокала">
+  </figure>
+  <div class="home-feature-copy">
+    <h2 id="date-title">Доверься случаю</h2>
+    <p>Приложение предложит случайную пару. До встречи вы знаете только имя и возраст друг друга.</p>
+    <a class="play" href="{% url 'account' %}">Заполнить анкету</a>
+  </div>
+</section>
+
+<section class="radio" aria-labelledby="radio-title">
+  <a class="radio-cover" href="{{ playlist_url }}" aria-label="Открыть плейлист «Радио Движ» в ВК Музыке">
+    <img class="radio-artwork" src="/static/assets/radio-dvizh-play.jpg" width="1418" height="1536" alt="Радио Движ" id="radio-title">
+  </a>
+  <div>
+    <a class="play" href="{{ playlist_url }}">Слушать в ВК Музыке</a>
+    <div class="radio-fallback">
+      <button type="button" class="radio-copy" data-playlist="{{ playlist_url }}">Скопировать ссылку на плейлист</button>
+      <input type="url" aria-label="Ссылка на плейлист" class="radio-address" readonly hidden>
+      <p class="radio-copy-status" role="status" hidden></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

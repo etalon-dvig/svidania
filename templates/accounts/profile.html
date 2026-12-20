@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Анкета</h1>
+
+{% if errors %}
+  <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  <p><label>Имя</label><br><input type="text" name="name" value="{{ profile.name|default:'' }}" required></p>
+  <p><label>Возраст</label><br><input type="number" name="age" min="18" value="{{ profile.age|default:'' }}" required></p>
+  <p><label>Пол</label><br>
+    <select name="gender" required>
+      <option value="">—</option>
+      <option value="MALE" {% if profile.gender == 'MALE' %}selected{% endif %}>Мужской</option>
+      <option value="FEMALE" {% if profile.gender == 'FEMALE' %}selected{% endif %}>Женский</option>
+    </select>
+  </p>
+  <p><label>Город</label><br>
+    <select name="city" required>
+      <option value="">—</option>
+      {% for c in cities %}
+        <option value="{{ c.pk }}" {% if selected_city == c.pk %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p><label>Желаемый возраст партнёра «от»</label><br>
+    <input type="number" name="age_from" min="18" value="{{ profile.age_from|default:'' }}" required></p>
+  <p><label>«до»</label><br>
+    <input type="number" name="age_to" min="18" value="{{ profile.age_to|default:'' }}" required></p>
+  <p><label><input type="checkbox" name="is_adult" {% if profile.is_adult %}checked{% endif %}> Подтверждаю, что мне есть 18 лет</label></p>
+  <p><label><input type="checkbox" name="consent"> Согласие на обработку персональных данных</label></p>
+  <p><label><input type="checkbox" name="accept_offer"> Принимаю условия оферты</label></p>
+  <button type="submit">Сохранить</button>
+</form>
+{% endblock %}

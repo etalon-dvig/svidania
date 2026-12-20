@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Выбор заведения и времени</h1>
+
+{% if messages %}
+  <ul>{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  <p><label>Заведение</label><br>
+    <select name="venue" required>
+      <option value="">—</option>
+      {% for v in venues %}
+        <option value="{{ v.pk }}">{{ v.name }} — {{ v.address }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p><label>Дата</label><br><input type="date" name="date" required></p>
+  <p><label>Время</label><br>
+    <select name="hour" required>
+      {% for h in hours %}<option value="{{ h }}">{{ h }}:00</option>{% endfor %}
+    </select>
+  </p>
+  <button type="submit">Предложить</button>
+</form>
+
+<p><a href="{% url 'booking_detail' booking.id %}">Назад</a></p>
+{% endblock %}

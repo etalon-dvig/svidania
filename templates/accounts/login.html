@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Вход · Эталон Движ{% endblock %}
+{% block content %}
+<section class="date-card paper-panel" aria-labelledby="login-title">
+  <h2 id="login-title">Вход</h2>
+  <form method="post" class="stack" action="{% url 'login' %}">
+    {% csrf_token %}
+    <label>Email<input type="email" name="email" autocomplete="email" required autofocus></label>
+    <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="play" type="submit">Войти</button>
+  </form>
+  <p>Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
+  <p><a href="{% url 'password_reset' %}">Забыли пароль?</a></p>
+</section>
+{% endblock %}

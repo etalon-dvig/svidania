@@ -1,0 +1,72 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0b0b">
+  <title>{% block title %}Кабинет заведения · Свидания вслепую{% endblock %}</title>
+  <link rel="stylesheet" href="/static/assets/app-dates.css">
+  <link rel="stylesheet" href="/static/assets/app-extra.css">
+  <link rel="stylesheet" href="/static/assets/venue.css">
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="brand-block">
+        <a class="brand" href="{% url 'landing' %}" aria-label="На главную сайта «Эталон Движ»">Эталон Движ</a>
+        <div class="brand-sub">
+          <h1>Кабинет заведения</h1>
+          <span class="adult-badge">18+</span>
+        </div>
+      </div>
+      <div class="account-box">
+        <span class="account-link" aria-label="Заведение">
+          <svg class="account-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"></path>
+          </svg>
+          <span>{{ venue.name }}</span>
+        </span>
+        <form method="post" action="{% url 'venue_logout' %}" class="account-exit-form">
+          {% csrf_token %}
+          <button class="account-exit" type="submit">Выйти</button>
+        </form>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Разделы кабинета">
+      <a href="{% url 'venue_cabinet' %}?tab=today" {% if active_tab == 'today' %}aria-current="page"{% endif %}>Бронирования сегодня</a>
+      <a href="{% url 'venue_cabinet' %}?tab=history" {% if active_tab == 'history' %}aria-current="page"{% endif %}>История бронирований</a>
+      <a href="{% url 'venue_cabinet' %}?tab=settings" {% if active_tab == 'settings' %}aria-current="page"{% endif %}>Настройки</a>
+    </nav>
+
+    {% if messages %}
+      <ul class="messages">
+        {% for m in messages %}<li>{{ m }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    document.addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-open-dialog]');
+      if (!btn) return;
+      var dialog = document.getElementById(btn.getAttribute('data-open-dialog'));
+      if (dialog) dialog.showModal();
+    });
+    document.addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-close-dialog]');
+      if (btn) {
+        var dialog = btn.closest('dialog');
+        if (dialog) dialog.close();
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (event.target.matches('dialog')) event.target.close();
+    });
+  </script>
+</body>
+</html>

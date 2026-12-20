@@ -1,0 +1,110 @@
+/* Кабинет заведения — дополнения к общему дизайну */
+
+.panel-block {
+  margin-bottom: 18px;
+}
+
+.booking-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.booking-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  flex-wrap: wrap;
+}
+
+.booking-row.has-noshow {
+  border-color: #e5484d;
+}
+
+.booking-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.status {
+  opacity: 0.75;
+  font-size: 0.9em;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8em;
+  background: rgba(255, 255, 255, 0.12);
+}
+.badge.late { background: #b06a00; color: #fff; }
+.badge.danger { background: #e5484d; color: #fff; }
+
+.flag {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.9em;
+}
+.late-flag { background: rgba(176, 106, 0, 0.2); color: #ffb84d; }
+.noshow-flag { background: rgba(229, 72, 77, 0.18); color: #ff8d90; }
+
+.booking-modal {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  background: #151313;
+  color: inherit;
+  padding: 18px;
+  max-width: 480px;
+  width: calc(100% - 32px);
+}
+.booking-modal::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 1.1em;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0 0 12px;
+}
+.modal-grid dt { opacity: 0.6; }
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal-actions form { margin: 0; }
+
+.venue-form { max-width: 520px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.check { display: flex; align-items: center; gap: 8px; }
+
+/* В кабинете заведения три вкладки, а не пять, как у участника. */
+.tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 480px) {
+  .grid2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 360px) {
+  .tabs { grid-template-columns: 1fr; }
+  .booking-row { flex-direction: column; align-items: stretch; }
+}

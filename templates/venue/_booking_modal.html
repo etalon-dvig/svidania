@@ -1,0 +1,34 @@
+{% load tz_filters %}
+<dialog id="bm-{{ bv.booking.id }}" class="booking-modal">
+  <div class="modal-head">
+    <strong>Бронь #{{ bv.booking.id }}</strong>
+    <span class="status">{{ bv.booking.get_status_display }}</span>
+  </div>
+  <dl class="modal-grid">
+    <dt>Время</dt><dd>{{ bv.booking.slot_start|localtz:venue.timezone|date:'d.m.Y H:i' }}</dd>
+    <dt>Участник 1</dt><dd>{{ bv.a_name }}</dd>
+    <dt>Участник 2</dt><dd>{{ bv.b_name }}</dd>
+    <dt>Коктейли выдано</dt><dd>{{ bv.cocktails }}</dd>
+  </dl>
+  {% if bv.late %}
+    <p class="flag late-flag">⏰ Опаздывает: {{ bv.late.email }}</p>
+  {% endif %}
+  {% if bv.has_no_show_report %}
+    <p class="flag noshow-flag">🚨 {{ bv.reporter.email }} сообщил, что {{ bv.reported_no_show.email }} не пришёл</p>
+  {% endif %}
+  <div class="modal-actions">
+    {% if bv.can_confirm_no_show %}
+      <form method="post" action="{% url 'venue_confirm_no_show' bv.booking.id %}">
+        {% csrf_token %}
+        <button class="play" type="submit">Подтвердить неявку одного из участников и завершить бронирование</button>
+      </form>
+    {% endif %}
+    {% if bv.can_nobody_came %}
+      <form method="post" action="{% url 'venue_nobody_came' bv.booking.id %}">
+        {% csrf_token %}
+        <button class="secondary danger" type="submit">Никто не пришёл</button>
+      </form>
+    {% endif %}
+    <button class="secondary" data-close-dialog type="button">Закрыть</button>
+  </div>
+</dialog>

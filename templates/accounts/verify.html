@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Подтверждение email · Эталон Движ{% endblock %}
+{% block content %}
+<section class="date-card paper-panel" aria-labelledby="verify-title">
+  <h2 id="verify-title">Подтверждение email</h2>
+  <p>Код отправлен на <strong>{{ email }}</strong>.</p>
+  <form method="post" class="stack" action="{% url 'verify_email' %}">
+    {% csrf_token %}
+    <label>Код из письма<input type="text" name="code" inputmode="numeric" maxlength="6" required autofocus></label>
+    <label>Придумайте пароль<input type="password" name="password" required></label>
+    <label>Пароль ещё раз<input type="password" name="password2" required></label>
+    <button class="play" type="submit">Зарегистрироваться</button>
+  </form>
+  <p><a href="{% url 'register' %}">Отправить код заново</a></p>
+</section>
+{% endblock %}

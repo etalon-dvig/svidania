@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Перенос встречи</h1>
+
+{% if messages %}
+  <ul>{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if booking.venue %}
+  <p>Заведение: {{ booking.venue.name }}</p>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  <p><label>Новая дата</label><br><input type="date" name="date" required></p>
+  <p><label>Новое время</label><br>
+    <select name="hour" required>
+      {% for h in hours %}<option value="{{ h }}">{{ h }}:00</option>{% endfor %}
+    </select>
+  </p>
+  <button type="submit">Предложить перенос</button>
+</form>
+
+<p><a href="{% url 'booking_detail' booking.id %}">Назад</a></p>
+{% endblock %}

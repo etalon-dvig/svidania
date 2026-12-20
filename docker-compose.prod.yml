@@ -1,0 +1,66 @@
+# =============================================================
+# Боевой стек. Запуск администратором на VPS:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# =============================================================
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Укажите DOMAIN в .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+      DJANGO_ALLOWED_HOSTS: ${DOMAIN}
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-blind}
+      POSTGRES_USER: ${POSTGRES_USER:-blind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      CAPTCHA_SERVER_KEY: ${CAPTCHA_SERVER_KEY:-}
+      PUBLIC_BASE_URL: https://${DOMAIN}
+      TELEGRAM_BOT_AUTOSTART: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-blind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-blind}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-blind} -d ${POSTGRES_DB:-blind}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # порт наружу не публикуем
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

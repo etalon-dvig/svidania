@@ -1,0 +1,172 @@
+{% extends 'venue/base.html' %}
+{% load tz_filters %}
+{% block content %}
+
+{% if active_tab == 'today' %}
+  <section class="date-card panel-block" aria-labelledby="active-title">
+    <h2 id="active-title">Активные бронирования</h2>
+    {% if active %}
+      <ul class="booking-list">
+        {% for bv in active %}
+          <li class="booking-row {% if bv.has_no_show_report %}has-noshow{% endif %}">
+            <div class="booking-line">
+              <strong>{{ bv.booking.slot_start|localtz:venue.timezone|date:'H:i' }}</strong>
+              <span>{{ bv.a_name }} · {{ bv.b_name }}</span>
+              {% if bv.late %}<span class="badge late">опаздывает</span>{% endif %}
+              {% if bv.has_no_show_report %}<span class="badge danger">неявка</span>{% endif %}
+            </div>
+            <button class="secondary" type="button" data-open-dialog="bm-{{ bv.booking.id }}">Подробнее</button>
+          </li>
+          {% include 'venue/_booking_modal.html' with bv=bv %}
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Сейчас нет активных бронирований.</p>
+    {% endif %}
+  </section>
+
+  <section class="date-card panel-block" aria-labelledby="future-title">
+    <h2 id="future-title">Будущие бронирования на сегодня</h2>
+    {% if future %}
+      <ul class="booking-list">
+        {% for bv in future %}
+          <li class="booking-row">
+            <div class="booking-line">
+              <strong>{{ bv.booking.slot_start|localtz:venue.timezone|date:'H:i' }}</strong>
+              <span>{{ bv.a_name }} · {{ bv.b_name }}</span>
+            </div>
+            <button class="secondary" type="button" data-open-dialog="bm-{{ bv.booking.id }}">Подробнее</button>
+          </li>
+          {% include 'venue/_booking_modal.html' with bv=bv %}
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">На сегодня больше нет бронирований.</p>
+    {% endif %}
+  </section>
+
+{% elif active_tab == 'history' %}
+  <section class="date-card panel-block" aria-labelledby="history-title">
+    <h2 id="history-title">История бронирований</h2>
+    {% if history %}
+      <ul class="booking-list">
+        {% for h in history %}
+          <li class="booking-row">
+            <div class="booking-line">
+              <strong>{{ h.booking.slot_start|localtz:venue.timezone|date:'d.m.Y H:i' }}</strong>
+              <span>{{ h.a_name }} · {{ h.b_name }}</span>
+              <span class="status">{{ h.booking.get_status_display }}</span>
+            </div>
+            <button class="secondary" type="button" data-open-dialog="bm-{{ h.booking.id }}">Подробнее</button>
+          </li>
+          <dialog id="bm-{{ h.booking.id }}" class="booking-modal">
+            <div class="modal-head">
+              <strong>Бронь #{{ h.booking.id }}</strong>
+              <span class="status">{{ h.booking.get_status_display }}</span>
+            </div>
+            <dl class="modal-grid">
+              <dt>Время</dt><dd>{{ h.booking.slot_start|localtz:venue.timezone|date:'d.m.Y H:i' }}</dd>
+              <dt>Участник 1</dt><dd>{{ h.a_name }}</dd>
+              <dt>Участник 2</dt><dd>{{ h.b_name }}</dd>
+              <dt>Коктейли выдано</dt><dd>{{ h.cocktails }}</dd>
+              {% if h.outcome %}
+                <dt>Исход</dt><dd>{% if h.outcome.outcome == 'NOT_HELD' %}Не состоялась{% else %}Состоялась{% endif %}</dd>
+              {% endif %}
+            </dl>
+            <div class="modal-actions">
+              <button class="secondary" data-close-dialog type="button">Закрыть</button>
+            </div>
+          </dialog>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">История пока пуста.</p>
+    {% endif %}
+  </section>
+
+{% elif active_tab == 'settings' %}
+  <section class="date-card panel-block" aria-labelledby="settings-title">
+    <h2 id="settings-title">Настройки заведения</h2>
+    <form method="post" class="stack venue-form" action="{% url 'venue_settings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="main">
+      <label>Название<input type="text" name="name" value="{{ venue.name }}" required></label>
+      <label>Город
+        <input type="text" value="{{ venue.city.name|default:'—' }}" disabled>
+      </label>
+      <label>Часовой пояс
+        <select name="timezone">
+          {% for tz, label in timezones %}
+            <option value="{{ tz }}" {% if venue.timezone == tz %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Адрес<input type="text" name="address" value="{{ venue.address }}"></label>
+      <div class="grid2">
+        <label>Начало работы
+          <select name="open_hour">
+            {% for h in hours %}<option value="{{ h|slice:':2' }}" {% if open_hour == h|slice:':2' %}selected{% endif %}>{{ h }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Конец работы
+          <select name="close_hour">
+            {% for h in hours %}<option value="{{ h|slice:':2' }}" {% if close_hour == h|slice:':2' %}selected{% endif %}>{{ h }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Количество столиков<input type="number" name="tables_count" min="1" value="{{ venue.tables_count }}"></label>
+        <label>Ставка за коктейль, ₽<input type="number" name="rate" min="0" value="{{ venue.rate }}"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="paused" {% if venue.paused %}checked{% endif %}> Приостановить приём бронирований</label>
+      <button class="play" type="submit">Сохранить настройки</button>
+    </form>
+
+    <h3>Закрытые слоты (недоступны для бронирования)</h3>
+    <p class="muted">Часы работы: {{ open_hour }}:00 – {{ close_hour }}:00</p>
+    {% if closed_slots %}
+      <ul class="booking-list">
+        {% for s in closed_slots %}
+          <li class="booking-row">
+            <span>{% for wd, name in weekdays %}{% if wd == s.weekday %}{{ name }}{% endif %}{% endfor %} {{ s.time|date:'H:i' }}</span>
+            <form method="post" action="{% url 'venue_settings' %}">
+              {% csrf_token %}
+              <input type="hidden" name="form_type" value="remove_closed_slot">
+              <input type="hidden" name="slot_id" value="{{ s.id }}">
+              <button class="secondary danger" type="submit">Открыть</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Закрытых слотов нет.</p>
+    {% endif %}
+    <form method="post" class="stack venue-form" action="{% url 'venue_settings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="add_closed_slot">
+      <div class="grid2">
+        <label>День недели
+          <select name="weekday">{% for wd, name in weekdays %}<option value="{{ wd }}">{{ name }}</option>{% endfor %}</select>
+        </label>
+        <label>Время
+          <select name="hour">{% for h in hours %}<option value="{{ h }}">{{ h }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <button class="play" type="submit">Закрыть слот</button>
+    </form>
+  </section>
+
+  <section class="date-card panel-block" aria-labelledby="password-title">
+    <h2 id="password-title">Смена пароля</h2>
+    <form method="post" class="stack venue-form" action="{% url 'venue_settings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="password">
+      <label>Текущий пароль<input type="password" name="current_password" autocomplete="current-password" required></label>
+      <label>Новый пароль<input type="password" name="new_password" autocomplete="new-password" required></label>
+      <label>Повторите пароль<input type="password" name="new_password2" autocomplete="new-password" required></label>
+      <button class="play" type="submit">Сменить пароль</button>
+    </form>
+  </section>
+{% endif %}
+
+{% endblock %}

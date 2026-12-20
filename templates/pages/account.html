@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Анкета и баланс · Эталон Движ{% endblock %}
+{% block content %}
+{% if not current_account %}
+<section class="date-card paper-panel" aria-labelledby="account-title">
+  <h2 id="account-title">Анкета и баланс</h2>
+  <p>Зарегистрируйтесь / авторизуйтесь, чтобы заполнить анкету, управлять контактными данными и балансом.</p>
+  <div class="choices">
+    <a class="play" href="{% url 'login' %}">Войти</a>
+    <a class="secondary" href="{% url 'register' %}">Зарегистрироваться</a>
+  </div>
+</section>
+{% else %}
+<section class="date-card paper-panel" aria-labelledby="account-title">
+  <h2 id="account-title" tabindex="-1">Анкета и баланс</h2>
+
+  <dl class="balance-status"><dt>Баланс</dt><dd>{{ balance.amount_rub }} ₽</dd></dl>
+  <dl class="available-meetings"><dt>Доступно свиданий</dt><dd>{{ balance.parts }}</dd></dl>
+
+  <h3>Анкета</h3>
+  {% if errors %}
+    <ul class="messages">
+      {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  <form method="post" class="stack" action="{% url 'account' %}">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="profile">
+    <label>Имя<input name="name" maxlength="50" value="{{ profile.name|default:'' }}" required></label>
+    <label>Полных лет<input name="age" type="number" min="18" max="120" value="{{ profile.age|default:'' }}" required></label>
+    <label>Пол
+      <select name="gender" required>
+        <option value="">Выбери свой пол</option>
+        <option value="MALE" {% if profile.gender == 'MALE' %}selected{% endif %}>Мужской</option>
+        <option value="FEMALE" {% if profile.gender == 'FEMALE' %}selected{% endif %}>Женский</option>
+      </select>
+    </label>
+    <label>Город встречи
+      <select name="city" required>
+        <option value="">Выбери город</option>
+        {% for c in cities %}
+          <option value="{{ c.pk }}" {% if selected_city == c.pk %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <fieldset>
+      <legend>Желаемый возраст пары</legend>
+      <div class="choices">
+        <label>От <input name="age_from" type="number" min="18" max="120" value="{{ profile.age_from|default:'' }}" required></label>
+        <label>До <input name="age_to" type="number" min="18" max="120" value="{{ profile.age_to|default:'' }}" required></label>
+      </div>
+    </fieldset>
+    <label class="check"><input name="is_adult" type="checkbox" {% if profile.is_adult %}checked{% endif %}> Мне исполнилось 18 лет</label>
+    <label class="check"><input name="consent" type="checkbox" {% if profile.consent_at %}checked{% endif %}> Согласен на обработку данных анкеты</label>
+    <label class="check"><input name="accept_offer" type="checkbox" {% if profile.offer_at %}checked{% endif %}> Принимаю условия оферты</label>
+    <button type="button" class="offer-link" data-open-offer>текст оферты</button>
+    <button type="submit" class="play">Сохранить анкету</button>
+  </form>
+
+  <h3>Контакты</h3>
+  {% if contact_errors %}
+    <ul class="messages">
+      {% for e in contact_errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  <form method="post" class="stack" action="{% url 'account' %}">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="contacts">
+    <label>Номер телефона<input type="tel" name="phone" value="{{ account.phone }}" placeholder="+7 900 000-00-00"></label>
+    <label>Юзернейм Telegram<input type="text" name="telegram_username" value="{{ account.telegram_username }}" placeholder="@username"></label>
+    <label class="check"><input name="contacts_consent" type="checkbox" {% if account.contacts_consent_at %}checked{% endif %}> Согласен на обработку персональных данных</label>
+    <button type="submit" class="secondary">Сохранить контакты</button>
+  </form>
+</section>
+
+<div class="modal" id="offer-modal" hidden>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="offer-modal-title">
+    <div class="modal-head">
+      <span id="offer-modal-title">Публичная оферта</span>
+      <button type="button" class="modal-close" data-close-offer>Закрыть</button>
+    </div>
+    <div class="modal-body offer-copy">
+      {% if public_offer %}
+        {{ public_offer.text|linebreaks }}
+        <p class="offer-note">Редакция от {{ public_offer.edition_date|date:'d.m.Y' }}</p>
+      {% else %}
+        <p>Текст оферты временно недоступен.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script>
+  document.addEventListener('click', function (e) {
+    var modal = document.getElementById('offer-modal');
+    if (!modal) return;
+    if (e.target.closest('[data-open-offer]')) { modal.hidden = false; }
+    else if (e.target.closest('[data-close-offer]')) { modal.hidden = true; }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var modal = document.getElementById('offer-modal');
+      if (modal) modal.hidden = true;
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

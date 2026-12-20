@@ -1,0 +1,13 @@
+{% extends 'venue/base.html' %}
+{% block title %}Вход для заведений · Эталон Движ{% endblock %}
+{% block content %}
+<section class="date-card paper-panel" aria-labelledby="login-title">
+  <h2 id="login-title">Вход для заведения</h2>
+  <form method="post" class="stack" action="{% url 'venue_login' %}">
+    {% csrf_token %}
+    <label>Email<input type="email" name="email" autocomplete="email" required autofocus></label>
+    <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="play" type="submit">Войти</button>
+  </form>
+</section>
+{% endblock %}

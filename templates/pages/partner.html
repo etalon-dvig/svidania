@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <meta name="description" content="Заявка на подключение заведения к проекту «Свидания вслепую».">
+  <title>Стать заведением-партнёром · Эталон Движ</title>
+  <link rel="stylesheet" href="/static/assets/partner.css">
+</head>
+<body>
+  <main>
+    <header class="partner-header">
+      <div class="partner-brand">
+        <a class="brand" href="{% url 'landing' %}">ЭТАЛОН ДВИЖ</a>
+        <p class="partner-sub">«Свидания вслепую»</p>
+      </div>
+      <h1>Стать заведением-партнёром</h1>
+    </header>
+    <a class="back" href="{% url 'offer' %}">Назад</a>
+    <section aria-label="Заявка на подключение">
+      <p>Вы выбираете удобные часы и количество столиков. Проект платит заведению 150 ₽ за каждый фактически выданный безалкогольный приветственный коктейль.</p>
+
+      <div id="feedback">
+        {% for m in messages %}<p>{{ m }}</p>{% endfor %}
+      </div>
+
+      <form id="partner-form" method="post" action="{% url 'partner_apply' %}">
+        {% csrf_token %}
+        <label>Название заведения<input name="name" autocomplete="organization" required maxlength="200" value="{{ submitted.name }}"></label>
+        <div class="row">
+          <div class="suggest">
+            <label for="partner-city">Город</label>
+            <input id="partner-city" name="city" autocomplete="off" required maxlength="100" value="{{ submitted.city }}" aria-describedby="city-hint">
+            <p id="city-hint" class="hint">Начните вводить название или укажите его вручную.</p>
+          </div>
+          <div class="suggest">
+            <label for="partner-address">Адрес заведения</label>
+            <input id="partner-address" name="address" autocomplete="off" required maxlength="300" value="{{ submitted.address }}" aria-describedby="address-hint">
+            <p id="address-hint" class="hint">После города введите улицу и номер дома.</p>
+          </div>
+        </div>
+        <div class="row">
+          <label>Имя администратора<input name="admin_name" required maxlength="200" value="{{ submitted.admin_name }}"></label>
+          <label>Телефон администратора<input name="admin_phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="+7 999 123-45-67" required maxlength="50" value="{{ submitted.admin_phone }}"></label>
+        </div>
+        <label>Средний чек на гостя, ₽<input name="avg_check" type="number" inputmode="decimal" min="0" step="1" required value="{{ submitted.avg_check }}"></label>
+        <label>Сколько столиков готовы выделять одновременно
+          <input name="tables_count" type="number" inputmode="numeric" min="1" step="1" max="200" required value="{{ submitted.tables_count }}">
+        </label>
+        <div class="row">
+          <label>С какого времени<input name="open_time" type="time" step="1800" value="{{ submitted.open_time|default:'17:00' }}" required></label>
+          <label>До какого времени<input name="close_time" type="time" step="1800" value="{{ submitted.close_time|default:'22:00' }}" required></label>
+        </div>
+        <label>Часовой пояс заведения
+          <select name="timezone" required>
+            <option value="">Выберите часовой пояс</option>
+            {% for value, label in timezones %}
+              <option value="{{ value }}" {% if submitted.timezone == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <fieldset>
+          <legend>Дни приёма бронирований</legend>
+          <div class="days">
+            {% for value, label in days %}
+              <label><input name="days" type="checkbox" value="{{ value }}" {% if not submitted or value in submitted_days %}checked{% endif %}>{{ label }}</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="bank-details">
+          <legend>Данные для договора</legend>
+          <label>Наименование организации или ФИО ИП<input name="legal_name" maxlength="300" required value="{{ submitted.legal_name }}"></label>
+          <label>ИНН партнёра<input name="inn" inputmode="numeric" pattern="[0-9]{10}|[0-9]{12}" maxlength="12" title="10 цифр для организации, 12 для ИП" required value="{{ submitted.inn }}"></label>
+          <label>ФИО уполномоченного представителя<input name="representative_name" maxlength="200" required value="{{ submitted.representative_name }}"></label>
+          <label>Основание полномочий<input name="authority_basis" maxlength="300" placeholder="Например, ИП, устав или доверенность" required value="{{ submitted.authority_basis }}"></label>
+          <p class="hint"><a href="{% url 'offer' %}">Открыть оферту для заведений</a>. Договор вступит в силу после одобрения заявки организатором.</p>
+          <label class="check">
+            <input name="offer_accepted" type="checkbox" required {% if submitted.offer_accepted == 'on' %}checked{% endif %}>
+            <span>Подтверждаю свои полномочия и принимаю оферту для заведений.</span>
+          </label>
+        </fieldset>
+        <fieldset class="bank-details">
+          <legend>Реквизиты для оплаты коктейлей</legend>
+          <p class="hint">Можно заполнить сразу или передать организатору после подачи заявки. Укажите реквизиты счёта получателя.</p>
+          <label>Наименование получателя<input name="payee_name" maxlength="300" placeholder="ООО «Название» или ИП Фамилия Имя Отчество" value="{{ submitted.payee_name }}"></label>
+          <div class="row">
+            <label>ИНН<input name="payee_inn" inputmode="numeric" pattern="[0-9]{10}|[0-9]{12}" maxlength="12" title="10 цифр для организации, 12 для ИП" value="{{ submitted.payee_inn }}"></label>
+            <label>КПП организации<input name="kpp" inputmode="numeric" pattern="[0-9]{9}" maxlength="9" title="9 цифр. Для ИП оставьте пустым" value="{{ submitted.kpp }}"></label>
+          </div>
+          <label>Расчётный счёт<input name="account_number" inputmode="numeric" pattern="[0-9]{20}" maxlength="20" title="20 цифр" value="{{ submitted.account_number }}"></label>
+          <div class="row">
+            <label>Банк получателя<input name="bank_name" maxlength="200" value="{{ submitted.bank_name }}"></label>
+            <label>БИК<input name="bic" inputmode="numeric" pattern="[0-9]{9}" maxlength="9" title="9 цифр" value="{{ submitted.bic }}"></label>
+          </div>
+          <label>Корреспондентский счёт, если указан<input name="correspondent_account" inputmode="numeric" pattern="[0-9]{20}" maxlength="20" title="20 цифр" value="{{ submitted.correspondent_account }}"></label>
+        </fieldset>
+        <label class="check">
+          <input name="requirements_accepted" type="checkbox" required {% if submitted.requirements_accepted == 'on' %}checked{% endif %}>
+          <span>В часы бронирования будут доступны столики, кухня, напитки и администратор в зале.</span>
+        </label>
+        <label class="check">
+          <input name="data_consent" type="checkbox" required {% if submitted.data_consent == 'on' %}checked{% endif %}>
+          <span>Согласен на обработку данных уполномоченного представителя, рабочего контакта и указанных реквизитов проектом «Эталон Движ» для рассмотрения заявки, связи и расчётов за коктейли. Отозвать согласие можно по почте проекта.</span>
+        </label>
+        <button type="submit">Отправить заявку</button>
+      </form>
+      <noscript><p>Чтобы подать заявку, отправьте название, город, адрес и рабочий контакт на почту проекта.</p></noscript>
+      <p class="contact"><a href="mailto:etalon-dvig@yandex.ru">etalon-dvig@yandex.ru</a></p>
+    </section>
+  </main>
+</body>
+</html>

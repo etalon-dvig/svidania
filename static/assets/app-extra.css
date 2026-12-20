@@ -1,0 +1,266 @@
+/* Дополнительные стили поверх app-dates.css: шапка с аккаунтом, 5 табов, сообщения, оферта. */
+
+.app-header {
+  align-items: flex-start;
+}
+
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  min-width: 0;
+}
+
+.app-header .brand-block h1 {
+  margin-left: 0;
+}
+
+.brand-sub {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.account-box {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: #ffda7e;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: .85rem;
+  line-height: 1.2;
+}
+
+.account-link:hover { text-decoration: underline; }
+
+.account-link .account-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.account-exit {
+  color: #ffb6ad;
+  font-size: .78rem;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+button.account-exit {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.tabs a {
+  font-size: .78rem;
+}
+
+@media (max-width: 430px) {
+  .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.messages {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: .6rem .8rem;
+  border: 1px solid #78354a;
+  border-radius: .55rem;
+  background: #211a1a;
+  color: #ffda7e;
+  font-size: .9rem;
+}
+
+.messages li + li { margin-top: .3rem; }
+
+.offer-block {
+  padding-block: .95rem;
+  border-top: 1px solid var(--border);
+}
+
+.offer-block:first-of-type { border-top: 0; }
+
+.offer-block summary {
+  cursor: pointer;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.offer-block .offer-copy {
+  margin-top: .8rem;
+}
+
+.offer-copy p + p { margin-top: .55rem; }
+
+.offer-note {
+  margin-top: .8rem !important;
+  color: #d3c7ac;
+  font-size: .85rem;
+}
+
+.offer-block .play { margin-top: .9rem; }
+
+.paper-panel .offer-block summary { color: #751737; }
+.paper-panel .offer-note { color: #4a352e; }
+
+.contacts-empty {
+  padding: 1.2rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: .95rem;
+  background: var(--card);
+}
+
+.contacts-empty a {
+  color: var(--accent);
+  text-underline-offset: .2em;
+}
+
+.paper-panel a { color: #751737; }
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .6rem;
+}
+
+.history-item {
+  padding: .7rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+}
+
+.history-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .6rem;
+  align-items: baseline;
+}
+
+.history-line strong { color: var(--accent); }
+
+.history-outcome { color: #d3c7ac; }
+
+.history-meta {
+  margin-top: .3rem;
+  color: #d3c7ac;
+  font-size: .9rem;
+}
+
+.history-item a {
+  display: inline-block;
+  margin-top: .4rem;
+  color: #ffda7e;
+  font-size: .9rem;
+}
+
+.offer-link {
+  display: inline-block;
+  margin: .15rem 0 .4rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #751737;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: .92rem;
+  text-align: left;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, .62);
+}
+
+.modal-dialog {
+  width: min(100%, 34rem);
+  max-height: 82vh;
+  overflow: auto;
+  background: var(--paper, #f7e6d3);
+  color: #17110e;
+  border-radius: .95rem;
+  padding: 1rem 1.1rem;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  margin-bottom: .6rem;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.modal-close {
+  cursor: pointer;
+  border: 1px solid #965771;
+  border-radius: .5rem;
+  background: #fff1e0;
+  color: #651733;
+  padding: .45rem .7rem;
+  font: inherit;
+  font-weight: 700;
+}
+
+.modal-body {
+  max-height: 62vh;
+  overflow: auto;
+  line-height: 1.5;
+}
+
+.modal-body p + p { margin-top: .55rem; }
+
+/* Заглушка под будущую капчу на странице регистрации. */
+.captcha-stub {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .65rem .8rem;
+  border: 1px dashed #b58a72;
+  border-radius: .55rem;
+  background: #fff1e0;
+  color: #4a352e;
+  font-size: .85rem;
+}
+
+.captcha-stub-check {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+  border: 1px solid #965771;
+  border-radius: .28rem;
+  background: #ffffff;
+}
+
+/* На узких экранах даём длинному email в шапке переноситься, чтобы не было горизонтального скролла. */
+@media (max-width: 430px) {
+  .account-box { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+  .account-link { max-width: 100%; }
+  .account-link span { overflow-wrap: anywhere; }
+}

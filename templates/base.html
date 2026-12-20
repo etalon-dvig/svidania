@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0b0b">
+  <meta name="description" content="«Свидания вслепую» — приложение проекта «Эталон Движ».">
+  <title>{% block title %}Свидания вслепую · Эталон Движ{% endblock %}</title>
+  <link rel="stylesheet" href="/static/assets/app-dates.css">
+  <link rel="stylesheet" href="/static/assets/app-extra.css">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="apple-touch-icon" href="/static/assets/icon-192.png">
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="brand-block">
+        <a class="brand" href="/" aria-label="На главную сайта «Эталон Движ»">Эталон Движ</a>
+        <div class="brand-sub">
+          <h1>Свидания вслепую</h1>
+          <span class="adult-badge" aria-label="Только для совершеннолетних">18+</span>
+        </div>
+      </div>
+      <div class="account-box">
+        {% if current_account %}
+          <a class="account-link" href="{% url 'account' %}" aria-label="Аккаунт">
+            <svg class="account-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"></path>
+            </svg>
+            <span>{{ current_account.email }}</span>
+          </a>
+          <form method="post" action="{% url 'logout' %}" class="account-exit-form">
+            {% csrf_token %}
+            <button class="account-exit" type="submit">Выйти</button>
+          </form>
+        {% else %}
+          <a class="account-link" href="{% url 'login' %}" aria-label="Вход">
+            <svg class="account-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"></path>
+            </svg>
+            <span>Вход</span>
+          </a>
+          <a class="account-link" href="{% url 'register' %}" aria-label="Регистрация">
+            <span>Регистрация</span>
+          </a>
+        {% endif %}
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Разделы приложения">
+      <a href="{% url 'landing' %}" {% if active_tab == 'home' %}aria-current="page"{% endif %}>Главная</a>
+      <a href="{% url 'meetings' %}" {% if active_tab == 'meetings' %}aria-current="page"{% endif %}>Свидания</a>
+      <a href="{% url 'account' %}" {% if active_tab == 'account' %}aria-current="page"{% endif %}>Анкета и баланс</a>
+      <a href="{% url 'offer' %}" {% if active_tab == 'offer' %}aria-current="page"{% endif %}>Оферта</a>
+      <a href="{% url 'contacts_page' %}" {% if active_tab == 'contacts' %}aria-current="page"{% endif %}>О нас</a>
+    </nav>
+
+    {% if messages %}
+      <ul class="messages">
+        {% for m in messages %}<li>{{ m }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/static/sw.js');
+    }
+
+    document.addEventListener('click', function (event) {
+      var btn = event.target.closest('.radio-copy');
+      if (!btn) return;
+      var url = btn.getAttribute('data-playlist') || '';
+      var status = document.querySelector('.radio-copy-status');
+      function done(text) {
+        if (status) { status.hidden = false; status.textContent = text; }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { done('Ссылка скопирована'); }, function () { fallback(); });
+      } else { fallback(); }
+      function fallback() {
+        var input = document.querySelector('.radio-address');
+        if (!input) return;
+        input.hidden = false; input.value = url; input.select();
+        try { document.execCommand('copy'); done('Ссылка скопирована'); }
+        catch (e) { done('Скопируйте вручную: ' + url); }
+      }
+    });
+  </script>
+</body>
+</html>

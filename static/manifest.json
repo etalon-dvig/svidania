@@ -1,0 +1,10 @@
+{
+  "name": "Свидания вслепую",
+  "short_name": "Свидания",
+  "description": "Сервис очных знакомств",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
+  "lang": "ru"
+}

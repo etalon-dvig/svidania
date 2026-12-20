@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Обращение к организатору</h1>
+
+{% if messages %}
+  <ul>{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  <p><label>Тема</label><br>
+    <select name="type" required>
+      {% for value, label in types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+  </p>
+  <p><label>Сообщение</label><br><textarea name="message" rows="5" required></textarea></p>
+  <button type="submit">Отправить</button>
+</form>
+
+<p><a href="{% url 'app_home' %}">Назад</a></p>
+{% endblock %}

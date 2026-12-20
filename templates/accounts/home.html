@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Привет, {{ account.email }}</h1>
+
+{% if not profile %}
+  <p>Чтобы начать, заполните анкету.</p>
+  <p><a href="{% url 'profile' %}">Заполнить анкету</a></p>
+{% else %}
+  <p>Баланс: <strong>{{ balance.parts }}</strong> участий · {{ balance.amount_rub }} ₽</p>
+
+  {% if active_booking %}
+    <h2>Активная встреча</h2>
+    <p>Статус: {{ active_booking.get_status_display }}</p>
+    <p><a href="{% url 'booking_detail' active_booking.id %}">К встрече</a></p>
+  {% elif searching %}
+    <p>Идёт поиск пары…</p>
+    <form method="post" action="{% url 'matching_stop' %}">
+      {% csrf_token %}
+      <button type="submit">Остановить поиск</button>
+    </form>
+  {% else %}
+    <form method="post" action="{% url 'matching_start' %}">
+      {% csrf_token %}
+      <button type="submit">Начать поиск пары</button>
+    </form>
+  {% endif %}
+
+  <p><a href="{% url 'profile' %}">Редактировать анкету</a></p>
+  <p><a href="{% url 'contacts' %}">Контакты (телефон, Telegram)</a></p>
+  <p><a href="{% url 'appeal_create' %}">Обращение к организатору</a></p>
+{% endif %}
+
+<p><a href="{% url 'logout' %}">Выйти</a></p>
+{% endblock %}

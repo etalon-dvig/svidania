@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация · Эталон Движ{% endblock %}
+{% block content %}
+<section class="date-card paper-panel" aria-labelledby="register-title">
+  <h2 id="register-title">Регистрация</h2>
+  <p>Введи адрес почты — пришлём код для подтверждения.</p>
+  <form method="post" class="stack" action="{% url 'register' %}">
+    {% csrf_token %}
+    <label>Email<input type="email" name="email" autocomplete="email" required autofocus></label>
+    <div class="captcha-stub" aria-label="Заглушка капчи">
+      <span class="captcha-stub-check" aria-hidden="true"></span>
+      <span>Заглушка под будущую капчу («Я не робот»)</span>
+    </div>
+    <input type="hidden" name="captcha_token" value="">
+    <button class="play" type="submit">Получить код подтверждения</button>
+  </form>
+  <p>Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Оферта · Эталон Движ{% endblock %}
+{% block content %}
+<article class="date-card paper-panel offer" aria-labelledby="offer-title">
+  <h2 id="offer-title">Оферта</h2>
+
+  <details class="offer-block" open>
+    <summary>Публичная оферта</summary>
+    {% if public_offer %}
+      <div class="offer-copy">{{ public_offer.text|linebreaks }}</div>
+      <p class="offer-note">Редакция от {{ public_offer.edition_date|date:'d.m.Y' }}</p>
+    {% else %}
+      <p class="offer-note">Текст оферты временно недоступен.</p>
+    {% endif %}
+  </details>
+
+  <details class="offer-block">
+    <summary>Оферта для заведений</summary>
+    {% if venue_offer %}
+      <div class="offer-copy">{{ venue_offer.text|linebreaks }}</div>
+      <p class="offer-note">Редакция от {{ venue_offer.edition_date|date:'d.m.Y' }}</p>
+    {% else %}
+      <p class="offer-note">Текст оферты временно недоступен.</p>
+    {% endif %}
+    <a class="play" href="{% url 'partner_apply' %}">Подать заявку от заведения</a>
+  </details>
+</article>
+{% endblock %}

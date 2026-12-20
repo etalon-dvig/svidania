@@ -1,0 +1,15 @@
+.venv
+venv
+Scripts
+__pycache__
+*.pyc
+.env
+.git
+staticfiles
+*.log
+logs
+db.sqlite3
+.tmp
+node_modules
+.cache
+.DS_Store

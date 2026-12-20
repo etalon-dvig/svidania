@@ -1,0 +1,6 @@
+{$DOMAIN} {
+	encode gzip
+	handle {
+		reverse_proxy web:8000
+	}
+}

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load tz_filters %}
+{% block content %}
+<section class="date-card paper-panel" aria-labelledby="booking-title">
+  <h1 id="booking-title">Встреча</h1>
+  <p>Статус: <strong>{{ booking.get_status_display }}</strong></p>
+
+  {% if other_name != '?' %}
+    <p>Ваш собеседник: {{ other_name }}, {{ other_age }} лет</p>
+  {% endif %}
+
+  {% if booking.venue and booking.slot_start %}
+    <p>Место: {{ booking.venue.name }}{% if booking.venue.address %} — {{ booking.venue.address }}{% endif %}</p>
+    <p>Время: {{ booking.slot_start|localtz:booking.venue.timezone|date:'d.m.Y H:i' }}</p>
+  {% endif %}
+
+  {% if booking.status == 'COMPLETED' or booking.status == 'NOT_HELD' %}
+    <p>Коктейлей выдано: <strong>{{ cocktails }}</strong></p>
+  {% endif %}
+
+  {% if booking.no_show_participant %}
+    <p>Не явился: {{ booking.no_show_participant.email }}</p>
+  {% endif %}
+
+  {% if blocking %}
+    <p>Ограничение действует до {{ blocking.until|date:'d.m.Y' }}</p>
+  {% endif %}
+
+  {% if i_late %}
+    <p>Вы отметили, что опаздываете.</p>
+  {% endif %}
+  {% if other_late %}
+    <p>Ваш собеседник опаздывает.</p>
+  {% endif %}
+
+  {% if i_reported_no_show %}
+    <p>Вы сообщили о неявке собеседника. Заведение должно подтвердить неявку.</p>
+  {% elif no_show_reported %}
+    <p>Зафиксирован отчёт о неявке. Ожидается подтверждение заведения.</p>
+  {% endif %}
+
+  {% if can_rate %}
+    <h2>Оцените свидание</h2>
+    {% if my_rating %}
+      <p>Ваша оценка: {{ my_rating.get_value_display }}</p>
+    {% else %}
+      <form method="post" action="{% url 'rate' booking.id %}">
+        {% csrf_token %}
+        {% for value, label in rating_choices %}
+          <button type="submit" name="rating" value="{{ value }}">{{ label }}</button>
+        {% endfor %}
+      </form>
+    {% endif %}
+  {% endif %}
+</section>
+
+<section class="date-card paper-panel">
+  {% if can_propose %}
+    <p><a class="play" href="{% url 'propose' booking.id %}">
+      {% if booking.status == 'PROPOSED' %}Изменить заведение/время{% else %}Выбрать заведение и время{% endif %}
+    </a></p>
+  {% endif %}
+
+  {% if can_confirm %}
+    <form method="post" action="{% url 'booking_confirm' booking.id %}">
+      {% csrf_token %}<button class="play" type="submit">Подтвердить встречу</button>
+    </form>
+  {% endif %}
+
+  {% if can_cancel %}
+    <form method="post" action="{% url 'booking_cancel' booking.id %}">
+      {% csrf_token %}<button class="secondary danger" type="submit">Отменить</button>
+    </form>
+  {% endif %}
+
+  {% if can_propose_mutual %}
+    <form method="post" action="{% url 'mutual_cancel_propose' booking.id %}">
+      {% csrf_token %}<button class="secondary" type="submit">Предложить обоюдную отмену</button>
+    </form>
+  {% endif %}
+
+  {% if i_proposed_mutual %}
+    <p>Вы предложили обоюдную отмену. Ожидайте подтверждения собеседника.</p>
+  {% endif %}
+
+  {% if can_confirm_mutual %}
+    <p>Собеседник предлагает обоюдную отмену.</p>
+    <form method="post" action="{% url 'mutual_cancel_confirm' booking.id %}">
+      {% csrf_token %}<button class="play" type="submit">Подтвердить отмену</button>
+    </form>
+  {% endif %}
+
+  {% if can_mark_late %}
+    <form method="post" action="{% url 'mark_late' booking.id %}">
+      {% csrf_token %}<button class="secondary" type="submit">Я опаздываю</button>
+    </form>
+  {% endif %}
+
+  {% if can_report_no_show %}
+    <form method="post" action="{% url 'report_no_show' booking.id %}">
+      {% csrf_token %}<button class="secondary danger" type="submit">Собеседник не пришёл</button>
+    </form>
+  {% endif %}
+
+  {% if booking.pending_slot_start and booking.status == 'CONFIRMED' %}
+    <p>Предложено новое время: {{ booking.pending_slot_start|localtz:booking.venue.timezone|date:'d.m.Y H:i' }}</p>
+    {% if can_confirm_reschedule %}
+      <form method="post" action="{% url 'reschedule_confirm' booking.id %}">
+        {% csrf_token %}<button class="play" type="submit">Подтвердить перенос</button>
+      </form>
+    {% endif %}
+  {% elif can_reschedule %}
+    <p><a href="{% url 'reschedule' booking.id %}">Перенести встречу</a></p>
+  {% endif %}
+
+  {% if can_repeat %}
+    <form method="post" action="{% url 'repeat_request' booking.id %}">
+      {% csrf_token %}<button class="play" type="submit">Запросить повторную встречу</button>
+    </form>
+  {% endif %}
+
+  {% if can_threat %}
+    {% if has_threat %}
+      <p>Сигнал об угрозе отправлен.</p>
+    {% else %}
+      <form method="post" action="{% url 'threat_report' booking.id %}">
+        {% csrf_token %}<button class="secondary danger" type="submit">Сообщить об угрозе</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</section>
+
+<p><a href="{% url 'meetings' %}">На главную</a></p>
+{% endblock %}
