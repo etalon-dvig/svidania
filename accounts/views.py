@@ -122,7 +122,7 @@ def register(request):
                     messages.error(request, 'Не удалось отправить письмо с кодом. Код подтверждения передан организатору.')
 
         request.session['pending_email'] = email
-        messages.info(request, 'Если этот адрес ещё не зарегистрирован, мы отправили код подтверждения.')
+        messages.info(request, 'Если этот адрес ещё не зарегистрирован, мы отправили код подтверждения. ПРОВЕРЬТЕ ПАПКУ <СПАМ>')
         return redirect('verify_email')
 
     return render(request, 'accounts/register.html', {})
