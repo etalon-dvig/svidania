@@ -13,3 +13,6 @@ db.sqlite3
 node_modules
 .cache
 .DS_Store
+Downloads
+*.deb
+mihomo-linux-*

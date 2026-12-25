@@ -18,3 +18,8 @@ db.sqlite3
 .idea/
 .vscode/
 .DS_Store
+
+# Локальные бинарники и загрузки (mihomo, установочные пакеты и т.п.)
+Downloads/
+*.deb
+mihomo-linux-*
