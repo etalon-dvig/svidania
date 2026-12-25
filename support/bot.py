@@ -26,7 +26,7 @@ from core.models import City, Venue
 from core.timezones import city_timezone
 from ledger.services import get_balance, grant
 from support.audit import audit
-from support.telegram import organizer_chat_ids, send_telegram_message
+from support.telegram import organizer_chat_ids, send_telegram_message, telegram_proxies
 
 logger = logging.getLogger('svidania.bot')
 
@@ -62,6 +62,7 @@ class Bot:
             f'{self.base_url}/getUpdates',
             params={'timeout': POLL_TIMEOUT, 'offset': offset},
             timeout=POLL_TIMEOUT + 15,
+            proxies=telegram_proxies(),
         )
         data = resp.json()
         return data.get('result', []) if data.get('ok') else []

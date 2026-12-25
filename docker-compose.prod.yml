@@ -23,6 +23,9 @@ x-app-env: &app-env
   TELEGRAM_BOT_AUTOSTART: "false"
   TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
   TELEGRAM_ORGANIZER_CHAT_ID: ${TELEGRAM_ORGANIZER_CHAT_ID:-}
+  # Прокси только для Bot API (mihomo на хосте). Пусто — определяется
+  # автоматически как шлюз текущей Docker-сети; см. ENV.md.
+  TELEGRAM_PROXY_URL: ${TELEGRAM_PROXY_URL:-}
 
 services:
   caddy:

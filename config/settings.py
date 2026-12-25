@@ -190,6 +190,9 @@ TELEGRAM_ORGANIZER_CHAT_ID = os.environ.get('TELEGRAM_ORGANIZER_CHAT_ID', '')
 # Автозапуск бота вместе с сервером (в потоке). Для нескольких worker'ов
 # отключите и запускайте отдельной командой `manage.py telegram_bot`.
 TELEGRAM_BOT_AUTOSTART = env_bool('TELEGRAM_BOT_AUTOSTART', True)
+# HTTP-прокси только для запросов к Bot API (например, mihomo на хосте VPS).
+# Пусто — в Docker прокси определяется автоматически по шлюзу bridge-сети.
+TELEGRAM_PROXY_URL = (os.environ.get('TELEGRAM_PROXY_URL') or '').strip()
 
 # Публичный адрес сервиса (для ссылок в письмах).
 PUBLIC_BASE_URL = (os.environ.get('PUBLIC_BASE_URL') or '').strip().rstrip('/') or 'http://127.0.0.1:8000'
