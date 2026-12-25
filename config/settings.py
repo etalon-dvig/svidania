@@ -157,9 +157,20 @@ if os.environ.get('SMTP_HOST') and os.environ.get('SMTP_USER') and _smtp_passwor
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = os.environ.get('SMTP_HOST')
     EMAIL_PORT = int(os.environ.get('SMTP_PORT', '465'))
-    EMAIL_USE_SSL = True
+    # 465 — SMTPS (TLS сразу), 587/25 — STARTTLS. Раньше SSL включался всегда,
+    # поэтому смена порта на 587 ломала отправку.
+    if EMAIL_PORT == 465:
+        EMAIL_USE_SSL = True
+        EMAIL_USE_TLS = False
+    else:
+        EMAIL_USE_SSL = False
+        EMAIL_USE_TLS = env_bool('SMTP_USE_TLS', True)
     EMAIL_HOST_USER = os.environ.get('SMTP_USER', '')
     EMAIL_HOST_PASSWORD = _smtp_password
+    # Без таймаута недоступный SMTP «вешает» gunicorn-worker: тот погибает по
+    # таймауту 30 с (SystemExit не ловится `except Exception` в register),
+    # запрос получает 500 вместо Telegram-fallback.
+    EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 

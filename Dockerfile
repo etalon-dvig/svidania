@@ -16,4 +16,7 @@ RUN DJANGO_DEBUG=true python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2"]
+# --timeout 60: SMTP-попытка (EMAIL_TIMEOUT) + Telegram-fallback не должны
+# упираться в дефолтные 30 с gunicorn — иначе worker убивается, а клиент
+# получает 500 вместо нормального ответа.
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 60"]
